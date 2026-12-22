@@ -24,6 +24,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .week-tab{background:#1a1a1a;border:1px solid #2a2a2a;color:#888;padding:5px 12px;border-radius:20px;cursor:pointer;font-size:12px;transition:all .15s}
 .week-tab:hover{border-color:#444;color:#ccc}
 .week-tab.active{background:#9BFF06;border-color:#9BFF06;color:#fff;font-weight:600}
+.week-folder{border-radius:8px;color:#ccc;font-weight:600}
+.week-folder.selected{border-color:#9BFF06}
 .week-date{font-size:11px;color:#555;margin-top:4px}
 
 .container{padding:20px 28px;max-width:1400px;margin:0 auto}
@@ -11257,13 +11259,47 @@ function isStale(acc){ return daysSince(acc.last_updated) > 14; }
 function escapeHtml(s){ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 // ─── RENDER ──────────────────────────────────────────────────────────────────
+// ─── WEEKMAPPEN ──────────────────────────────────────────────────────────────
+// 2026 blijft een gewone rij weken. Zodra er een nieuw jaar is, gaat het oude jaar in een map.
+// Vanaf 2027 staan de weken van het lopende jaar in maandmappen.
+const MONTHS = ['Januari','Februari','Maart','April','Mei','Juni','Juli','Augustus','September','Oktober','November','December'];
+const openFolders = {};
+function weekInfo(date){
+  const d = new Date(date + 'T00:00:00Z');
+  const thu = new Date(d); thu.setUTCDate(d.getUTCDate() + 3 - (d.getUTCDay() + 6) % 7);
+  const year = thu.getUTCFullYear();
+  const week = 1 + Math.floor((thu - Date.UTC(year,0,1)) / 6048e5);
+  const month = d.getUTCFullYear() === year ? d.getUTCMonth() : thu.getUTCMonth();
+  return { year, week, month };
+}
+function renderTabs(){
+  const items = state.history.map((w,i)=>({w, i, ...weekInfo(w.date)}));
+  const newest = Math.max(...items.map(x=>x.year));
+  const tab = x => `<button class="week-tab${x.i===idx?' active':''}" onclick="setIdx(${x.i})">${escapeHtml(x.w.week)}</button>`;
+  const groups = [];
+  items.forEach(x=>{
+    let key = null, label = null;
+    if(x.year < newest){ key = 'y'+x.year; label = String(x.year); }
+    else if(x.year >= 2027){ key = 'm'+x.year+'-'+x.month; label = MONTHS[x.month]; }
+    let g = groups[groups.length-1];
+    if(!g || g.key !== key){ g = {key, label, items:[]}; groups.push(g); }
+    g.items.push(x);
+  });
+  document.getElementById('weekTabs').innerHTML = groups.map((g,n)=>{
+    if(!g.key) return g.items.map(tab).join('');
+    const selected = g.items.some(x=>x.i===idx);
+    const open = openFolders[g.key] ?? (selected || (n===0 && g.key[0]==='m'));
+    const folder = `<button class="week-tab week-folder${selected?' selected':''}" aria-expanded="${open}" onclick="toggleFolder('${g.key}',${!open})">${open?'📂':'📁'} ${g.label}</button>`;
+    return folder + (open ? g.items.map(tab).join('') : '');
+  }).join('');
+}
+function toggleFolder(key, open){ openFolders[key] = open; renderTabs(); }
+
 function render(){
   const data = state.history[idx];
   if(!data){ document.getElementById('accountsGrid').innerHTML = '<div style="color:#666">Geen data.</div>'; return; }
 
-  document.getElementById('weekTabs').innerHTML = state.history.map((w,i)=>
-    `<button class="week-tab${i===idx?' active':''}" onclick="setIdx(${i})">${escapeHtml(w.week)}</button>`
-  ).join('');
+  renderTabs();
   document.getElementById('weekDate').textContent = 'bijgewerkt ' + (data.date || '—');
 
   const active = data.accounts.filter(a => a.posts && a.posts.length > 0).length;
@@ -11515,7 +11551,7 @@ function startNewWeek(){
   if(!state.history.length){ alert('Geen vorige week om te clonen.'); return; }
   const current = state.history[0];
   const m = /Week\s+(\d+)/i.exec(current.week);
-  const newWeekNum = m ? (parseInt(m[1]) + 1) : (state.history.length + 1);
+  const newWeekNum = weekInfo(today()).week;
   if(!confirm(`Start Week ${newWeekNum}? Posts worden geleegd, volgers tellingen gecloned.`)) return;
   const cloned = {
     week: `Week ${newWeekNum}`,
