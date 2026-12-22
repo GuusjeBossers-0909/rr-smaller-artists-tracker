@@ -233,7 +233,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 window.SEED_DATA = {
   history: [
     {
-      week: "Week 47",
+      week: "Week 51",
       date: "2026-12-17",
       accounts: [
         {
@@ -690,7 +690,7 @@ window.SEED_DATA = {
       ]
     },
     {
-      week: "Week 46",
+      week: "Week 50",
       date: "2026-12-10",
       accounts: [
         {
@@ -1151,7 +1151,7 @@ window.SEED_DATA = {
       ]
     },
     {
-      week: "Week 45",
+      week: "Week 49",
       date: "2026-12-03",
       accounts: [
         {
@@ -1612,7 +1612,7 @@ window.SEED_DATA = {
       ]
     },
     {
-      week: "Week 44",
+      week: "Week 47",
       date: "2026-11-19",
       accounts: [
         {
@@ -2073,7 +2073,7 @@ window.SEED_DATA = {
       ]
     },
     {
-      week: "Week 43",
+      week: "Week 45",
       date: "2026-11-05",
       accounts: [
         {
@@ -2534,7 +2534,7 @@ window.SEED_DATA = {
       ]
     },
     {
-      week: "Week 42",
+      week: "Week 43",
       date: "2026-10-22",
       accounts: [
         {
@@ -2995,7 +2995,7 @@ window.SEED_DATA = {
       ]
     },
     {
-      week: "Week 41",
+      week: "Week 42",
       date: "2026-10-15",
       accounts: [
         {
@@ -11211,7 +11211,7 @@ function loadData(){
     // replace any stale cached copy of that week instead of silently keeping old/wrong data around.
     (seed.history || []).forEach(function(w){
       const key = w.week + '|' + w.date;
-      const pos = st.history.findIndex(function(x){ return (x.week + '|' + x.date) === key; });
+      const pos = st.history.findIndex(function(x){ return x.date === w.date; });
       if(pos === -1){ st.history.push(JSON.parse(JSON.stringify(w))); changed = true; }
       else if(JSON.stringify(st.history[pos]) !== JSON.stringify(w)){ st.history[pos] = JSON.parse(JSON.stringify(w)); changed = true; }
     });
